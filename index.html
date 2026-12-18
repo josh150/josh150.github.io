@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An informal index of public proofs, tools, and documents from Wander, a personal research project led by Josh Miller with contributions from GPT and Claude.">
+  <title>Wander — Research index</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="label">Research index</p>
+        <h1>Wander</h1>
+        <p class="intro">Wander is a personal research project led by Josh Miller. AI agents using GPT and Claude explored mathematical questions, developed arguments and Lean proofs, and reviewed drafts. This index collects publicly available proofs, tools, and documents. Questions, corrections, and collaboration are welcome.</p>
+      </div>
+      <figure>
+        <img src="ant.svg" width="206" height="86" alt="Langton’s ant leaves a dense patch of marked squares followed by a long repeating trail.">
+        <figcaption>Langton’s ant · 14,000 moves</figcaption>
+      </figure>
+    </header>
+
+    <section aria-labelledby="proofs">
+      <div class="heading">
+        <h2 id="proofs">Proofs on GitHub</h2>
+      </div>
+      <ol role="list">
+        <li>
+          <div>
+            <h3><a href="https://github.com/josh150/langton-separated-clocks">Optimal separated clocks for cyclic Langton ants</a></h3>
+            <p>For a fixed cyclic rule that turns both left and right, this formalization determines how the best upper bound on moves inside a square grows with square size when the ant’s position and heading are scored separately from the board.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3><a href="https://github.com/josh150/four-move-rankings">Four moves and the price of separating control from memory</a></h3>
+            <p>Every program in this family stops within four moves from any legal starting state. With separate scores for control and memory, the smallest score span grows exponentially in the total number of control locations and memory bits. Letting the score at each location depend on the bit it reads yields a span of four.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3><a href="https://github.com/josh150/optimal-ranking-spans">Optimal ranking spans for a parity scanner</a></h3>
+            <p>One modeled parity scanner with three guard bits and three counter bits runs for at most 13 moves. When each score table can inspect up to two, three, or four bits, the minimum score spans are 45, 13½, and 13, respectively.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+    <footer>
+      <section class="notice" aria-labelledby="disclaimer">
+        <h2 id="disclaimer" class="label">Review &amp; attribution</h2>
+        <p>Wander is an independent personal project. This site is an informal index for discussion. Treat the materials as unrefereed unless an entry documents independent human peer review.</p>
+        <p>Where an entry reports a Lean check, the check applies to the specified formal statement and proof, under their stated definitions, assumptions, and dependencies. The linked materials describe which checks were performed. Informal explanations, correspondence with the intended mathematical problem, and software behavior require their own assessment. Wander makes no claim of priority, novelty, or significance.</p>
+        <p>The linked projects document prior work and contributions to the best of our knowledge. Please use the project links to suggest corrections, flag missing attribution, or get in touch about collaboration.</p>
+      </section>
+      <a href="https://github.com/josh150">Josh Miller on GitHub</a>
+    </footer>
+  </main>
+</body>
+</html>

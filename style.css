@@ -1,0 +1,91 @@
+:root {
+  color-scheme: light dark;
+  --paper: #feffff;
+  --ink: #42465f;
+  --body: #42465f;
+  --secondary: #2e4265;
+  --rule: #d3d6de;
+  --red: #ff506c;
+  --teal: #1799ab;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+@media screen and (prefers-color-scheme: dark) {
+  figure img { filter: brightness(1.4) contrast(.6) brightness(1.5); }
+  :root {
+    --paper: #42465f;
+    --ink: #feffff;
+    --body: #f0f1f5;
+    --secondary: #d4d9e8;
+    --rule: #777b91;
+    --red: #ff8799;
+    --teal: #58c6d0;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+main { width: min(92%, 62rem); margin: 0 auto; padding: 3rem 0 2.5rem; }
+h1, h2, h3, p, figure, dl, dd, ol { margin: 0; }
+h1, h2, h3 { font: normal 1em/1.13 var(--serif); text-wrap: balance; }
+header, .heading, footer, .credits, .credits div { display: flex; align-items: baseline; }
+header, .heading, footer { justify-content: space-between; gap: 1rem; }
+header { align-items: center; border-top: 2px solid; padding: 1.9rem 0; }
+.label, dt, figcaption, li::before { font: 500 .76rem/1.5 var(--mono); }
+.label, dt { letter-spacing: .105em; text-transform: uppercase; }
+.label, li::before { color: var(--red); }
+h1 { font-size: clamp(4.4rem, 10vw, 7.6rem); letter-spacing: -.065em; margin: .01em 0 .09em -.04em; }
+.intro { font: 1.33rem/1.35 var(--serif); max-width: 25rem; }
+figure { width: 39%; flex-shrink: 0; }
+img { display: block; width: 100%; height: auto; }
+figcaption { color: var(--secondary); text-align: right; padding-top: .4rem; }
+.notice { border-inline-start: 3px solid var(--red); padding: .1rem 0 .1rem 1.3rem; max-width: 54rem; }
+.notice p { margin-top: .55rem; }
+.notice strong { font-weight: 650; }
+.credits { flex-wrap: wrap; gap: .5rem 2.4rem; margin: 1.6rem 0 3.1rem; }
+.credits div { gap: .75rem; }
+dt, .date, footer { color: var(--secondary); }
+dd { font: 1.12rem var(--serif); }
+.heading { border-bottom: 1.5px solid; padding-bottom: .8rem; flex-wrap: wrap; }
+.heading h2 { font-size: 2.05rem; letter-spacing: -.035em; }
+.date, footer { font-size: .85rem; }
+ol { padding: 0; list-style: none; counter-reset: proof; }
+li { counter-increment: proof; display: grid; grid-template-columns: 2rem 1fr 12rem; gap: 1.5rem; border-bottom: 1px solid var(--rule); padding: 1.65rem 0 1.9rem; }
+li::before { content: counter(proof, decimal-leading-zero); margin-top: .33rem; }
+h3 { font-size: 1.53rem; letter-spacing: -.02em; line-height: 1.24; }
+li div p { margin-top: .75rem; max-width: 66ch; color: var(--body); }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .17em; }
+h3 a { text-decoration-color: var(--rule); }
+h3 a::after { content: " ↗"; font: .72em system-ui, sans-serif; color: var(--red); }
+a:hover, a:focus-visible { color: var(--red); text-decoration-color: currentColor; }
+a:focus-visible { outline: 2px solid var(--red); outline-offset: 4px; }
+.status { color: var(--teal); font-size: .91rem; line-height: 1.45; padding-top: .27rem; }
+footer { margin-top: 1.5rem; flex-wrap: wrap; }
+@media (max-width: 48rem) {
+  main { width: 89%; padding-top: 1.5rem; }
+  header { align-items: flex-start; }
+  figure { width: 32%; }
+  figcaption { font-size: .67rem; }
+  li { grid-template-columns: 1.5rem 1fr; gap: .7rem; }
+  .status { grid-column: 2; padding: 0; }
+  .heading { gap: .4rem; }
+  .credits { margin-bottom: 2rem; }
+}
+@media (max-width: 36rem) {
+  header { display: block; position: relative; padding: 1.3rem 0; }
+  figure { position: absolute; right: 0; top: 1.35rem; width: 26%; }
+  figcaption { display: none; }
+  h1 { font-size: 16vw; margin: .1em 0 .2em; }
+  .intro { font-size: 1.2rem; }
+  .notice { padding-left: 1rem; }
+  .credits { display: grid; }
+  .credits div { display: grid; grid-template-columns: 8rem 1fr; }
+  h3 { font-size: 1.38rem; }
+}
+@media print {
+  :root { color-scheme: light; --paper: white; }
+  main { width: 100%; padding: 0; }
+  li, .notice { break-inside: avoid; }
+  body { font-size: 10pt; }
+  h3 a::after { content: none; }
+  h3 a { text-decoration: none; }
+}
