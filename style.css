@@ -27,8 +27,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 s
 main { width: min(92%, 62rem); margin: 0 auto; padding: 3rem 0 2.5rem; }
 h1, h2, h3, p, figure, dl, dd, ol { margin: 0; }
 h1, h2, h3 { font: normal 1em/1.13 var(--serif); text-wrap: balance; }
-header, .heading, footer, .credits, .credits div { display: flex; align-items: baseline; }
-header, .heading, footer { justify-content: space-between; gap: 1rem; }
+header, footer, .credits, .credits div { display: flex; align-items: baseline; }
+header, footer { justify-content: space-between; gap: 1rem; }
 header { align-items: center; border-top: 2px solid; padding: 1.9rem 0; }
 .label, dt, figcaption, li::before { font: 500 .76rem/1.5 var(--mono); }
 .label, dt { letter-spacing: .105em; text-transform: uppercase; }
@@ -45,11 +45,20 @@ figcaption { color: var(--secondary); text-align: right; padding-top: .4rem; }
 .credits div { gap: .75rem; }
 dt, .date, footer { color: var(--secondary); }
 dd { font: 1.12rem var(--serif); }
-.heading { border-bottom: 1.5px solid; padding-bottom: .8rem; flex-wrap: wrap; }
-.heading h2 { font-size: 2.05rem; letter-spacing: -.035em; }
+.research-tabs { display: flex; gap: clamp(.3rem, 3vw, 1.3rem); border-bottom: 1px solid var(--rule); }
+.research-tabs a { display: block; padding: .5rem .35rem; font: clamp(1.05rem, 3.5vw, 1.5rem) var(--serif); text-decoration: none; }
+.research-tabs [aria-selected="true"] { border-bottom: 2px solid var(--red); }
+.panel-heading { margin-top: 1rem; font-size: 2rem; }
+[role="tabpanel"] .panel-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.research-note { max-width: 48rem; }
+.research-note h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: .4em 0; }
+.research-note article p, .research-note article h3 { margin: 1rem 0; }
+.research-note table { border-collapse: collapse; }
+.research-note th, .research-note td { border-bottom: 1px solid var(--rule); padding: .35rem .5rem; }
+.research-note td { font-variant-numeric: tabular-nums; }
 .date, footer { font-size: .85rem; }
 ol { padding: 0; list-style: none; counter-reset: proof; }
-li { counter-increment: proof; display: grid; grid-template-columns: 2rem 1fr 12rem; gap: 1.5rem; border-bottom: 1px solid var(--rule); padding: 1.65rem 0 1.9rem; }
+li { counter-increment: proof; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 1.5rem; border-bottom: 1px solid var(--rule); padding: 1.65rem 0 1.9rem; }
 li::before { content: counter(proof, decimal-leading-zero); margin-top: .33rem; }
 h3 { font-size: 1.53rem; letter-spacing: -.02em; line-height: 1.24; }
 li div p { margin-top: .75rem; max-width: 66ch; color: var(--body); }
@@ -67,7 +76,6 @@ footer { margin-top: 1.5rem; flex-wrap: wrap; }
   figcaption { font-size: .67rem; }
   li { grid-template-columns: 1.5rem 1fr; gap: .7rem; }
   .status { grid-column: 2; padding: 0; }
-  .heading { gap: .4rem; }
   .credits { margin-bottom: 2rem; }
 }
 @media (max-width: 36rem) {

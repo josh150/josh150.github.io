@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }} · Wander</title>
+  <link rel="stylesheet" href="{{ '/style.css' | relative_url }}">
+</head>
+<body>
+  <main class="research-note">
+    <nav aria-label="Wander"><a href="{{ '/' | relative_url }}#research-notes">Wander research notes</a></nav>
+    <article>
+      <h1>{{ page.title | escape }}</h1>
+      {{ content }}
+    </article>
+  </main>
+</body>
+</html>

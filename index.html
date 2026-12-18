@@ -22,10 +22,13 @@
       </figure>
     </header>
 
-    <section aria-labelledby="proofs">
-      <div class="heading">
-        <h2 id="proofs">Proofs on GitHub</h2>
-      </div>
+    <nav class="research-tabs" aria-label="Research index">
+      <a id="proofs-tab" href="#proofs">Proofs on GitHub</a>
+      <a id="research-notes-tab" href="#research-notes">Research Notes</a>
+    </nav>
+
+    <section id="proofs" aria-labelledby="proofs-heading">
+      <h2 id="proofs-heading" class="panel-heading">Proofs on GitHub</h2>
       <ol role="list">
         <li>
           <div>
@@ -47,6 +50,29 @@
         </li>
       </ol>
     </section>
+    <section id="research-notes" aria-labelledby="research-notes-heading">
+      <h2 id="research-notes-heading" class="panel-heading">Research Notes</h2>
+      <ol role="list">
+        <li>
+          <div>
+            <h3><a href="notes/two-by-two-ant-clocks.html">A 2×2 ant with a separation cost</a></h3>
+            <p>A written argument and exhaustive check for one cyclic rule. The longest run inside the square is 13 moves. The smallest span of a score that splits pose from board is 16.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3><a href="notes/sandpile-shape.html">Sandpile identities on squares, polygons, and disks</a></h3>
+            <p>A finite comparison of the mean height of the sandpile group identity across five lattice regions.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3><a href="notes/recaman-predictions.html">Testing predictions about Recamán’s sequence</a></h3>
+            <p>A notebook case study about a missed forecast, a correction, and what the follow-up tests actually checked.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
     <footer>
       <section class="notice" aria-labelledby="disclaimer">
         <h2 id="disclaimer" class="label">Review &amp; attribution</h2>
@@ -57,5 +83,6 @@
       <a href="https://github.com/josh150">Josh Miller on GitHub</a>
     </footer>
   </main>
+  <script src="tabs.js" defer></script>
 </body>
 </html>
