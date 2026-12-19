@@ -37,6 +37,8 @@ h1 { font-size: clamp(4.4rem, 10vw, 7.6rem); letter-spacing: -.065em; margin: .0
 .intro { font: 1.33rem/1.35 var(--serif); max-width: 25rem; }
 figure { width: 39%; flex-shrink: 0; }
 img { display: block; width: 100%; height: auto; }
+.badge { display: inline-block; }
+.badge img { width: auto; }
 figcaption { color: var(--secondary); text-align: right; padding-top: .4rem; }
 .notice { border-inline-start: 3px solid var(--red); padding: .1rem 0 .1rem 1.3rem; max-width: 54rem; }
 .notice p { margin-top: .55rem; }
