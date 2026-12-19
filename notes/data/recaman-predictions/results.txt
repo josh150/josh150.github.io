@@ -1,0 +1,13 @@
+first repeated value: a(20) = a(24) = 42
+smallest missing positive after 1000000 steps: 1355
+smallest missing positive after 3000000 steps: 1355
+forecast	prefix_steps	target_step	predicted	actual	match
+P-a	100000	101503	301762	301762	yes
+P-b	777777	801466	1980343	1980343	yes
+P-c	3000000	3007941	9396291	3381219	no
+P-d	4000000	4078077	10516529	10516529	yes
+P-e	5555555	5557238	17059433	17059433	yes
+break_step	a(n-2)	a(n-1)	a(n)	break_type
+3007132	6387945	3380814	373682	double down
+4078077	2360376	6438452	10516529	double up
+5557238	5944958	11502195	17059433	double up

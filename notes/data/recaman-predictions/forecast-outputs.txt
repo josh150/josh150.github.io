@@ -1,0 +1,23 @@
+python3 recaman_predict.py 100000
+N0=100000 a[N0]=199508 low walk at 99508, nearest used below = 98756
+PREDICT: 751 more successful downs; first failed down at n=101503; a[101503] = a[101502]+101503
+PREDICT: a[101502] = 200259 (high walk +1 per pair)
+
+python3 recaman_predict.py 777777
+N0=777777 a[N0]=1167033 low walk at 389256, nearest used below = 377411
+PREDICT: 11844 more successful downs; first failed down at n=801466; a[801466] = a[801465]+801466
+PREDICT: a[801465] = 1178877 (high walk +1 per pair)
+
+python3 recaman_predict.py 3000000
+N0=3000000 a[N0]=6384380 low walk at 3384380, nearest used below = 3380409
+PREDICT: 3970 more successful downs; first failed down at n=3007941; a[3007941] = a[3007940]+3007941
+PREDICT: a[3007940] = 6388350 (high walk +1 per pair)
+
+python3 recaman_predict2.py 3000000
+N0=3000000: PREDICT (b) double down at n=3007132, a=373682
+
+python3 recaman_predict2.py 4000000
+N0=4000000: PREDICT (a) double up at n=4078077, a=10516529
+
+python3 recaman_predict2.py 5555555
+N0=5555555: PREDICT (a) double up at n=5557238, a=17059433
