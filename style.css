@@ -11,7 +11,6 @@
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 @media screen and (prefers-color-scheme: dark) {
-  figure img { filter: brightness(1.4) contrast(.6) brightness(1.5); }
   :root {
     --paper: #42465f;
     --ink: #feffff;
@@ -35,8 +34,11 @@ header { align-items: center; border-top: 2px solid; padding: 1.9rem 0; }
 .label, li::before { color: var(--red); }
 h1 { font-size: clamp(4.4rem, 10vw, 7.6rem); letter-spacing: -.065em; margin: .01em 0 .09em -.04em; }
 .intro { font: 1.33rem/1.35 var(--serif); max-width: 25rem; }
-figure { width: 39%; flex-shrink: 0; }
+figure { width: 40%; flex-shrink: 0; }
 img { display: block; width: 100%; height: auto; }
+/* The board is 66 squares wide: whole pixels per square keep it sharp. */
+figure img { width: round(down, 100%, 66px); margin-left: auto; }
+@media (min-resolution: 2dppx) { figure img { width: round(down, 100%, 33px); } }
 .badge { display: inline-block; }
 .badge img { width: auto; }
 figcaption { color: var(--secondary); text-align: right; padding-top: .4rem; }
