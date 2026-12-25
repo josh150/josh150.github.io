@@ -91,6 +91,10 @@ footer { margin-top: 1.5rem; flex-wrap: wrap; }
   .credits div { display: grid; grid-template-columns: 8rem 1fr; }
   h3 { font-size: 1.38rem; }
 }
+@media screen and (min-width: 64rem) {
+  :is(#proofs, #research-notes) ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; }
+  :is(#proofs, #research-notes) li { grid-template-columns: 1.5rem minmax(0, 1fr); gap: 1rem; align-content: start; }
+}
 @media print {
   :root { color-scheme: light; --paper: white; }
   main { width: 100%; padding: 0; }
