@@ -1,0 +1,50 @@
+// Opens a card's board in a large view on the page. Without this script the cards are plain links to the pictures.
+const links = Array.from(document.querySelectorAll(".gallery li > a"));
+const viewer = document.querySelector(".viewer");
+const board = viewer.querySelector("img");
+const facts = viewer.querySelector("dl");
+const word = viewer.querySelector("h3");
+let current = 0;
+
+// Whole screen pixels per site keep a board sharp. One too large for that is scaled smoothly to fit.
+function fit() {
+  if (!board.naturalWidth) return;
+  const { naturalWidth: width, naturalHeight: height } = board;
+  const room = scale => Math.min((innerWidth - 32) * scale / width, (innerHeight - 210) * scale / height);
+  const whole = Math.floor(room(devicePixelRatio));
+  const scale = whole >= 1 ? whole / devicePixelRatio : room(1);
+  board.style.width = `${width * scale}px`;
+  board.style.height = `${height * scale}px`;
+  board.style.imageRendering = whole >= 1 ? "pixelated" : "auto";
+  board.style.visibility = "visible";
+}
+
+function show(index) {
+  current = (index + links.length) % links.length;
+  const link = links[current];
+  board.style.visibility = "hidden";
+  board.src = link.href;
+  word.textContent = link.textContent;
+  board.alt = `The board of ${link.textContent}`;
+  facts.innerHTML = link.nextElementSibling.innerHTML;
+  if (!viewer.open) viewer.showModal();
+  if (board.complete) fit();
+}
+
+links.forEach((link, index) => link.addEventListener("click", event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  show(index);
+}));
+board.addEventListener("load", fit);
+window.addEventListener("resize", fit);
+viewer.addEventListener("click", event => {
+  const step = event.target.dataset.step;
+  if (step) show(current + Number(step));
+  else if (event.target === viewer || event.target.matches("[data-close]")) viewer.close();
+});
+viewer.addEventListener("keydown", event => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (step) show(current + step);
+});
+viewer.addEventListener("close", () => links[current].focus());
