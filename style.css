@@ -65,6 +65,16 @@ dd { font: 1.12rem var(--serif); }
 /* Coming from the Gallery page, keep the tabs in view above the panel. */
 #proofs, #research-notes { scroll-margin-top: 5rem; }
 .gallery > p { margin-top: 1.2rem; max-width: 66ch; color: var(--body); }
+.gallery details { border-bottom: 1px solid var(--rule); }
+.gallery h3 + span { color: var(--body); font-variant-numeric: tabular-nums; }
+.gallery summary { display: flex; align-items: baseline; gap: .7rem; padding: 1.1rem 0; cursor: pointer; list-style: none; }
+.gallery summary::-webkit-details-marker { display: none; }
+.gallery summary::before { content: "+"; width: 1rem; font: 1.3rem/1 var(--mono); color: var(--red); }
+.gallery details[open] > summary::before { content: "−"; }
+.gallery summary:hover h3 { color: var(--red); }
+.gallery summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.gallery details > p { max-width: 66ch; color: var(--body); }
+.gallery details > ul { margin-bottom: 2.4rem; }
 .gallery ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 46%), 1fr)); gap: 2rem 1.2rem; margin: 1.8rem 0 0; padding: 0; list-style: none; }
 .gallery li { display: block; border: 0; padding: 0; }
 .gallery li::before { content: none; }

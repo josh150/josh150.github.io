@@ -1,5 +1,7 @@
-// Opens a card's board in a large view on the page. Without this script the cards are plain links to the pictures.
+// Opens a card's board in a large view on the page. Previous and Next stay within its section. Without this script the cards are plain links to the pictures.
 const links = Array.from(document.querySelectorAll(".gallery li > a"));
+const groups = new Map(Array.from(document.querySelectorAll(".gallery details"), group => [group, Array.from(group.querySelectorAll("li > a"))]));
+let group = links;
 const viewer = document.querySelector(".viewer");
 const board = viewer.querySelector("img");
 const facts = viewer.querySelector("dl");
@@ -20,8 +22,8 @@ function fit() {
 }
 
 function show(index) {
-  current = (index + links.length) % links.length;
-  const link = links[current];
+  current = (index + group.length) % group.length;
+  const link = group[current];
   board.style.visibility = "hidden";
   board.src = link.href;
   word.textContent = link.textContent;
@@ -31,10 +33,11 @@ function show(index) {
   if (board.complete) fit();
 }
 
-links.forEach((link, index) => link.addEventListener("click", event => {
+links.forEach(link => link.addEventListener("click", event => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  show(index);
+  group = groups.get(link.closest("details"));
+  show(group.indexOf(link));
 }));
 board.addEventListener("load", fit);
 window.addEventListener("resize", fit);
@@ -47,4 +50,4 @@ viewer.addEventListener("keydown", event => {
   const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
   if (step) show(current + step);
 });
-viewer.addEventListener("close", () => links[current].focus());
+viewer.addEventListener("close", () => group[current].focus());
