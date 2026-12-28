@@ -1,4 +1,4 @@
-const navigation = document.querySelector(".research-tabs");
+const navigation = document.querySelector(".research-tabs div");
 const tabs = Array.from(navigation.querySelectorAll("a"));
 const panels = tabs.map(tab => document.querySelector(tab.hash));
 
