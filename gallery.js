@@ -5,6 +5,8 @@ let group = links;
 const viewer = document.querySelector(".viewer");
 const board = viewer.querySelector("img");
 const facts = viewer.querySelector("dl");
+const boxes = viewer.querySelector(".boxes");
+const powers = { 9: "10⁹", 10: "10¹⁰", 11: "10¹¹", 12: "10¹²" };
 const word = viewer.querySelector("h3");
 let current = 0;
 
@@ -12,7 +14,7 @@ let current = 0;
 function fit() {
   if (!board.naturalWidth) return;
   const { naturalWidth: width, naturalHeight: height } = board;
-  const room = scale => Math.min((innerWidth - 32) * scale / width, (innerHeight - 210) * scale / height);
+  const room = scale => Math.min((innerWidth - 32) * scale / width, (innerHeight - 270) * scale / height);
   const whole = Math.floor(room(devicePixelRatio));
   const scale = whole >= 1 ? whole / devicePixelRatio : room(1);
   board.style.width = `${width * scale}px`;
@@ -29,6 +31,9 @@ function show(index) {
   word.textContent = link.textContent;
   board.alt = `The board of ${link.textContent}`;
   facts.innerHTML = link.nextElementSibling.innerHTML;
+  const sizes = (link.nextElementSibling.dataset.boxes || "").split(" ").filter(Boolean).map(size => size.split(":"));
+  boxes.hidden = !sizes.length;
+  boxes.innerHTML = sizes.map(([power, size]) => `<dt>Box at ${powers[power] || `10^${power}`}</dt><dd>${size.replace("x", " × ")}</dd>`).join("");
   if (!viewer.open) viewer.showModal();
   if (board.complete) fit();
 }

@@ -93,6 +93,7 @@ dd { font: 1.12rem var(--serif); }
 .viewer img { flex-shrink: 0; background: #feffff; }
 .viewer h3 { font: 500 1.1rem/1.4 var(--mono); letter-spacing: 0; }
 .viewer dl { display: grid; grid-template-columns: auto auto; gap: .1rem 1.4rem; grid-auto-flow: column; grid-template-rows: auto auto; }
+.viewer .boxes[hidden] { display: none; }
 .viewer div { display: flex; gap: .6rem; }
 .viewer button { padding: .6rem 1rem; border: 1px solid var(--rule); border-radius: 0; background: none; color: inherit; font: 1rem var(--serif); cursor: pointer; touch-action: manipulation; }
 .viewer button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
