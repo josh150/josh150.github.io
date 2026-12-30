@@ -36,7 +36,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,ca
 #word{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:.85rem}
 </style></head><body>
 <header><div><a class="back" href="ant_catalog.html">Wander gallery</a><h1 id="title"></h1>
-<p>Each column stands on one room of the board. Its height is the number of moves the ant was in that room. The <a href="ant_catalog.html">Gallery</a> says what a room is. <span id="scaleNote"></span> <span id="extent"></span></p></div>
+<p>Each column stands on one room of the board. Its height is the number of moves the ant was in that room. A room is a block of two by two squares: the one the ant stands on, the one it came from, and the two to the right of those. <span id="scaleNote"></span> <span id="extent"></span></p></div>
 <div class="controls"><form id="pick" hidden><label>Word <input id="word" list="words" size="17" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><datalist id="words"></datalist><label>Moves <select id="moves"></select></label></form><div class="seg" role="group" aria-label="Height scale"><button id="lin" aria-pressed="true">True height</button><button id="log" aria-pressed="false">Log height</button></div>
 <button id="reset">Reset view</button><button id="tbl" aria-pressed="false">Table</button></div></header>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D columns of visit counts. Arrow keys rotate, plus and minus zoom."></canvas><div id="labels"></div><p id="warn" role="status"></p><div id="tip"></div><div id="panel" hidden></div></div>
