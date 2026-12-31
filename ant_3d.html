@@ -46,14 +46,22 @@ const $=id=>document.getElementById(id), cv=$('c'), stage=$('stage');
 const gl=cv.getContext('webgl2',{antialias:true});
 if(!gl){stage.innerHTML='<p id="fail">This picture needs WebGL 2, which this browser does not offer.</p>';throw new Error('no webgl2')}
 const neg=n=>(''+n).replace('-','−'),num=n=>n.toLocaleString('en-US');
-// One board: faces X, Y with C visits. All boards are drawn on a floor of the same size, so K shrinks the squares of a wide one.
+// One board: columns at X, Y with C visits. All boards are drawn on a floor of the same size, so K shrinks the squares of a wide one.
+// A column is one face. A board of more than MANY faces is drawn in blocks of SIDE by SIDE squares, which add up the visits of the faces in them.
+const MANY=2e5;let SIDE=1;
 let N=0,X,Y,C,hl,hg,K=1,TOTAL=1,ticks=[[],[]],bInst;
 const UNIT=[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']],say=n=>{for(const[u,w]of UNIT)if(n>=u)return+(n/u).toPrecision(4)+' '+w;return''+n};
-const len=n=>n%10**Math.floor(Math.log10(n)+1e-9)?num(n):say(n); // a run length: 10 billion, or 26,988 in full
-function setData(rows,word,moves){
- N=rows.length;X=new Float32Array(N);Y=new Float32Array(N);C=new Float64Array(N);let ext=0,top=0,sum=0;
- rows.forEach(([x,y,n],i)=>{X[i]=x;Y[i]=y;C[i]=n;sum+=n;top=Math.max(top,n);ext=Math.max(ext,Math.abs(x),Math.abs(y))});
- TOTAL=Math.max(moves,sum);K=36/Math.max(ext,1);
+const len=n=>n%10**Math.floor(Math.log10(n)+1e-9)&&(n<1e6||n%1e9)?num(n):say(n); // a run length: 163 billion, or 26,988 in full
+const flat=rows=>({x:Int16Array.from(rows,r=>r[0]),y:Int16Array.from(rows,r=>r[1]),c:Float64Array.from(rows,r=>r[2])});
+function setData({x,y,c},word,moves){
+ const faces=c.length,s=[];let ext=0,top=0,sum=0;
+ for(let i=0;i<faces;i++){const k=Math.max(Math.abs(x[i]),Math.abs(y[i]));(s[k]??=[0,0])[0]++;s[k][1]+=c[i];sum+=c[i];if(k>ext)ext=k}
+ SIDE=faces>MANY?2*Math.ceil(Math.sqrt(2*faces/MANY)/2):1; // even, so that every block has as many faces; home is in the middle of block (0, 0)
+ if(SIDE>1){const M=Math.ceil(ext/SIDE)+1,W=2*M+1,sums=new Float64Array(W*W);for(let i=0;i<faces;i++)sums[(Math.floor(y[i]/SIDE+.5)+M)*W+Math.floor(x[i]/SIDE+.5)+M]+=c[i];
+  N=0;for(const n of sums)if(n)N++;X=new Float32Array(N);Y=new Float32Array(N);C=new Float64Array(N);let j=0;sums.forEach((n,i)=>{if(n){X[j]=i%W-M;Y[j]=Math.floor(i/W)-M;C[j++]=n}})}
+ else{N=faces;X=Float32Array.from(x);Y=Float32Array.from(y);C=c}
+ for(const n of C)if(n>top)top=n;
+ TOTAL=Math.max(moves,sum);K=36/Math.max(ext/SIDE,1);
  // true height runs to a round number at or above the tallest column, log height to a power of ten
  const p=10**Math.floor(Math.log10(top)),q=[1,2,4,6,8,10].find(v=>v*p>=top),parts=q===6?3:4,E=Math.max(1,Math.ceil(Math.log10(top)));
  ticks=[[],[]];for(let i=0;i<=parts;i++)ticks[0].push([i/parts*H,i?say(q*p*i/parts):'0']);for(let e=0;e<=E;e+=3)ticks[1].push([e/E*H,say(10**e)]);if(E%3)ticks[1].push([H,say(10**E)]);
@@ -61,9 +69,8 @@ function setData(rows,word,moves){
  const at=new Map();for(let i=0;i<N;i++)at.set((X[i]+999)*4096+Y[i],i);
  const inst=new Float32Array(N*7);for(let i=0;i<N;i++){let a=0,b=0;for(const[u,v]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const j=at.get((X[i]+u+999)*4096+Y[i]+v);if(j!==undefined){a+=hl[j]/4;b+=hg[j]/4}}inst.set([X[i]*K,Y[i]*K,hl[i],hg[i],a,b,Math.log10(C[i])/E],i*7)}
  gl.bindBuffer(gl.ARRAY_BUFFER,bInst);gl.bufferData(gl.ARRAY_BUFFER,inst,gl.STATIC_DRAW);
- const s=[];for(let i=0;i<N;i++){const k=Math.max(Math.abs(X[i]),Math.abs(Y[i]));(s[k]??=[0,0])[0]++;s[k][1]+=C[i]}
  $('panel').innerHTML=`<table><thead><tr><th>Distance</th><th>${SQUARE[0].toUpperCase()+SQUARE.slice(1)}s visited</th><th>Visits</th><th>Share of moves</th></tr></thead><tbody>`+[...s].map((r,k)=>r?`<tr><td>${k}</td><td>${num(r[0])}</td><td>${num(r[1])}</td><td>${pct(r[1]/TOTAL)}</td></tr>`:'').join('')+'</tbody></table>';
- document.title=$('title').textContent=`${word} after ${len(moves)} moves`;$('extent').textContent=`${num(N)} ${SQUARE}s, out to distance ${ext}.`;
+ document.title=$('title').textContent=`${word} after ${len(moves)} moves`;$('extent').textContent=`${num(faces)} ${SQUARE}s, out to distance ${ext}.`+(SIDE>1?` That is too many to draw one by one, so here each column stands on a block of ${SIDE} by ${SIDE} squares, and its height is the number of moves in the ${SIDE*SIDE/2} ${SQUARE}s there.`:'');
  const lost=1-sum/moves;$('warn').textContent=lost>1e-9?`This ant went more than about 200 squares from home. Visits out there were not saved, so ${lost>.0001?(100*lost).toPrecision(3)+'%':'under 0.01%'} of its moves are missing here.`:'';
  smDirty=true;clear()}
 // 4x4 column-major helpers
@@ -135,7 +142,7 @@ function pick(px,py){const V=cam.V,t=Math.tan(cam.f/2),x=(px/cam.W*2-1)*t*cam.a,
  for(let i=0;i<N;i++){let a=0,b=best;for(let k=0;k<3&&a<=b;k++){const o=k===0?X[i]*K:Y[i]*K,l=k===1?0:o-.5*K,u=k===1?Math.max(hl[i]+(hg[i]-hl[i])*m,.05):o+.5*K;let p=(l-e[k])/d[k],q=(u-e[k])/d[k];if(p>q){const z=p;p=q;q=z}if(p>a)a=p;if(q<b)b=q}if(a<=b&&a<best){best=a;id=i}}return id}
 const tip=$('tip'),pct=s=>s>=1e-4?(100*s).toPrecision(4)+'%':s>=1e-6?(1e6*s).toPrecision(3)+' per million':s>=1e-9?(1e9*s).toPrecision(3)+' per billion':(1e12*s).toPrecision(3)+' per trillion';
 function hover(ev){const r=cv.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,i=cam?pick(x,y):-1;if(i!==hot){hot=i;draw()}
- if(i<0){tip.style.visibility='hidden';return}const d=[X[i],Y[i],C[i]];tip.innerHTML=`<b>${num(d[2])} visits</b><span>${pct(d[2]/TOTAL)} of all moves</span><span>${d[0]||d[1]?`${SQUARE[0].toUpperCase()+SQUARE.slice(1)} (${neg(d[0])}, ${neg(d[1])}), distance ${Math.max(Math.abs(d[0]),Math.abs(d[1]))}`:`Home, ${SQUARE} (0, 0)`}</span>`;tip.style.visibility='visible';
+ if(i<0){tip.style.visibility='hidden';return}const n=C[i],fx=X[i]*SIDE,fy=Y[i]*SIDE,at=fx||fy?`(${neg(fx)}, ${neg(fy)})`:'',far=`distance ${Math.max(Math.abs(fx),Math.abs(fy))}`,Name=SQUARE[0].toUpperCase()+SQUARE.slice(1);tip.innerHTML=`<b>${num(n)} visits</b><span>${pct(n/TOTAL)} of all moves</span><span>${SIDE>1?`Block of ${SIDE} by ${SIDE} squares around ${at?`${at}, ${far}`:'home'}`:at?`${Name} ${at}, ${far}`:`Home, ${SQUARE} (0, 0)`}</span>`;tip.style.visibility='visible';
  const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.transform=`translate(${x+16+tw>r.width?Math.max(0,x-tw-12):x+16}px,${Math.max(0,Math.min(y+16,r.height-th))}px)`}
 const clear=()=>{hot=-1;tip.style.visibility='hidden';draw()},clamp=()=>{view.pitch=Math.max(.05,Math.min(1.55,view.pitch));view.dist=Math.max(.12,Math.min(2.2,view.dist))};
 const ptr=new Map();let gap=0,moved=0; // moved: a press that stays put is a tap, which shows the count
@@ -155,14 +162,14 @@ new ResizeObserver(draw).observe(stage);matchMedia('(prefers-color-scheme:dark)'
 // Opened from disk, only the built-in run is there.
 /*UNPACK*/
 // A packed file, gunzipped: for each room the step in x, then the step in y, then the visits with their bytes set apart (all lowest bytes first)
-function unpack(buffer){const b=new Uint8Array(buffer),n=b.length/12,v=new DataView(buffer),rows=new Array(n);let x=0,y=0;
- for(let i=0;i<n;i++){x+=v.getInt16(2*i,true);y+=v.getInt16(2*n+2*i,true);let c=0;for(let k=7;k>=0;k--)c=c*256+b[4*n+k*n+i];rows[i]=[x,y,c]}return rows}
+function unpack(buffer){const b=new Uint8Array(buffer),n=b.length/12,v=new DataView(buffer),x=new Int16Array(n),y=new Int16Array(n),c=new Float64Array(n);
+ for(let i=0,p=0,q=0;i<n;i++){x[i]=p+=v.getInt16(2*i,true);y[i]=q+=v.getInt16(2*n+2*i,true);let s=0;for(let k=7;k>=0;k--)s=s*256+b[4*n+k*n+i];c[i]=s}return{x,y,c}}
 // The folder of a length: 1e10, 4e12, or end for the last move of an ant that left early, which is no round number
 const short=n=>{const e=Math.floor(Math.log10(n)+1e-9),d=n/10**e;return Number.isInteger(d)?d+'e'+e:'end'};
 /*END*/
 async function counts(w,n){
  const a=await fetch(SOURCE?`${SOURCE}${short(n)}/${w}.gz`:`/counts/${w}/${n}`);if(!a.ok)throw new Error(a.status);let b=await a.arrayBuffer();
- if(!SOURCE){const v=new DataView(b),rows=[];for(let i=0;i<v.byteLength;i+=12)rows.push([v.getInt16(i,true),v.getInt16(i+2,true),Number(v.getBigUint64(i+4,true))]);return rows}
+ if(!SOURCE){const v=new DataView(b),rows=[];for(let i=0;i<v.byteLength;i+=12)rows.push([v.getInt16(i,true),v.getInt16(i+2,true),Number(v.getBigUint64(i+4,true))]);return flat(rows)}
  const h=new Uint8Array(b,0,2);if(h[0]===31&&h[1]===139)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); // some hosts unpack it on the way
  return unpack(b)}
 let shown={word:'RRRLL',moves:4e12},ask=0;
@@ -174,8 +181,8 @@ async function show(word,moves){
  const q=++ask;let w=word;if(!lengths(w)&&lengths(mirror(w)))w=mirror(w);const has=lengths(w);
  if(!has){$('warn').textContent=/^[LR]+$/.test(word)?`${word} is not among the ${num(Object.keys(list).length)} words with saved visit counts.`:'A word has only the letters L and R.';return}
  if(!has.includes(moves))moves=has[has.length-1];
- try{let rows;if(w==='RRRLL'&&moves===4e12)rows=BUILT_IN;else rows=await counts(w,moves);
-  if(q!==ask)return;if(w!==word)rows=rows.map(([x,y,n])=>[-x,y,n]);
+ try{let rows;if(w==='RRRLL'&&moves===4e12)rows=flat(BUILT_IN);else{$('warn').textContent='Loading…';rows=await counts(w,moves)}
+  if(q!==ask)return;if(w!==word)rows.x=rows.x.map(x=>-x);
   setData(rows,word,moves);if(w!==word)$('extent').textContent+=` Drawn as the mirror image of ${w}, the one of the pair that was run.`;
   shown={word,moves};$('word').value=word;fillMoves(w,moves);remember()
  }catch(e){if(q===ask)$('warn').textContent=`The counts for ${w} could not be loaded.${SOURCE?'':' Is serve.py still running?'}`}}
@@ -185,6 +192,6 @@ const asked=()=>location.hash.match(/^#([LR]+)-(\d+)(-log)?$/)||[];
 addEventListener('hashchange',()=>{const[,w,n,l]=asked();if(list&&w){scale(l?1:0);show(w,+n)}});
 (async()=>{const[,w,n,l]=asked();if(l||location.hash==='#log'){m=1;scale(1)}else scale(0);theme();
  if(location.protocol.startsWith('http'))try{const a=await fetch(SOURCE?SOURCE+'list.json':'/list.json');if(a.ok)list=await a.json()}catch(e){}
- if(!list){setData(BUILT_IN,'RRRLL',4e12);if(SOURCE)$('warn').textContent='The list of words could not be loaded, so only this run can be shown.';return}
+ if(!list){setData(flat(BUILT_IN),'RRRLL',4e12);if(SOURCE)$('warn').textContent='The list of words could not be loaded, so only this run can be shown.';return}
  $('words').replaceChildren(...Object.keys(list).map(k=>new Option(k)));$('pick').hidden=false;show(w||'RRRLL',+n||4e12)})();
 </script></body></html>
