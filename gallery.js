@@ -8,6 +8,7 @@ const facts = viewer.querySelector("dl");
 const boxes = viewer.querySelector(".boxes");
 const powers = { 9: "10⁹", 10: "10¹⁰", 11: "10¹¹", 12: "10¹²" };
 const word = viewer.querySelector("h3");
+const solid = viewer.querySelector(".solid");
 let current = 0;
 
 // Whole screen pixels per site keep a board sharp. One too large for that is scaled smoothly to fit.
@@ -34,6 +35,9 @@ function show(index) {
   const sizes = (link.nextElementSibling.dataset.boxes || "").split(" ").filter(Boolean).map(size => size.split(":"));
   boxes.hidden = !sizes.length;
   boxes.innerHTML = sizes.map(([power, size]) => `<dt>Box at ${powers[power] || `10^${power}`}</dt><dd>${size.replace("x", " × ")}</dd>`).join("");
+  const inside = link.parentElement.querySelector("p a");
+  solid.hidden = !inside;
+  if (inside) solid.href = inside.href;
   if (!viewer.open) viewer.showModal();
   if (board.complete) fit();
 }

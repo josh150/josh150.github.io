@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ant visits in 3D — Wander</title>
-<meta name="description" content="How often each of 4,135 Langton-type ants visited each part of its board, drawn in 3D.">
+<meta name="description" content="How often each of 4,349 Langton-type ants visited each part of its board, drawn in 3D.">
 <style>
 :root{color-scheme:light;--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);--floor:#f4f4f4;--hot:#f47230;--ramp:#cce3fd,#9dc8f7,#6aabf1,#338ced,#2370cd,#1757ac,#0e3d7e}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);--floor:#212121;--hot:#e76624;--ramp:#0e3d7e,#1757ac,#2370cd,#338ced,#6aabf1,#9dc8f7,#cce3fd}}
@@ -49,12 +49,13 @@ const neg=n=>(''+n).replace('-','−'),num=n=>n.toLocaleString('en-US');
 // One board: faces X, Y with C visits. All boards are drawn on a floor of the same size, so K shrinks the squares of a wide one.
 let N=0,X,Y,C,hl,hg,K=1,TOTAL=1,ticks=[[],[]],bInst;
 const UNIT=[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']],say=n=>{for(const[u,w]of UNIT)if(n>=u)return+(n/u).toPrecision(4)+' '+w;return''+n};
+const len=n=>n%10**Math.floor(Math.log10(n)+1e-9)?num(n):say(n); // a run length: 10 billion, or 26,988 in full
 function setData(rows,word,moves){
  N=rows.length;X=new Float32Array(N);Y=new Float32Array(N);C=new Float64Array(N);let ext=0,top=0,sum=0;
  rows.forEach(([x,y,n],i)=>{X[i]=x;Y[i]=y;C[i]=n;sum+=n;top=Math.max(top,n);ext=Math.max(ext,Math.abs(x),Math.abs(y))});
  TOTAL=Math.max(moves,sum);K=36/Math.max(ext,1);
  // true height runs to a round number at or above the tallest column, log height to a power of ten
- const p=10**Math.floor(Math.log10(top)),q=[1,2,4,6,8,10].find(v=>v*p>=top),parts=q===6?3:4,E=Math.max(3,Math.ceil(Math.log10(top)));
+ const p=10**Math.floor(Math.log10(top)),q=[1,2,4,6,8,10].find(v=>v*p>=top),parts=q===6?3:4,E=Math.max(1,Math.ceil(Math.log10(top)));
  ticks=[[],[]];for(let i=0;i<=parts;i++)ticks[0].push([i/parts*H,i?say(q*p*i/parts):'0']);for(let e=0;e<=E;e+=3)ticks[1].push([e/E*H,say(10**e)]);if(E%3)ticks[1].push([H,say(10**E)]);
  hl=C.map(n=>n/(q*p)*H);hg=C.map(n=>Math.log10(n)/E*H);
  const at=new Map();for(let i=0;i<N;i++)at.set((X[i]+999)*4096+Y[i],i);
@@ -62,7 +63,7 @@ function setData(rows,word,moves){
  gl.bindBuffer(gl.ARRAY_BUFFER,bInst);gl.bufferData(gl.ARRAY_BUFFER,inst,gl.STATIC_DRAW);
  const s=[];for(let i=0;i<N;i++){const k=Math.max(Math.abs(X[i]),Math.abs(Y[i]));(s[k]??=[0,0])[0]++;s[k][1]+=C[i]}
  $('panel').innerHTML=`<table><thead><tr><th>Distance</th><th>${SQUARE[0].toUpperCase()+SQUARE.slice(1)}s visited</th><th>Visits</th><th>Share of moves</th></tr></thead><tbody>`+[...s].map((r,k)=>r?`<tr><td>${k}</td><td>${num(r[0])}</td><td>${num(r[1])}</td><td>${pct(r[1]/TOTAL)}</td></tr>`:'').join('')+'</tbody></table>';
- document.title=$('title').textContent=`${word} after ${say(moves)} moves`;$('extent').textContent=`${num(N)} ${SQUARE}s, out to distance ${ext}.`;
+ document.title=$('title').textContent=`${word} after ${len(moves)} moves`;$('extent').textContent=`${num(N)} ${SQUARE}s, out to distance ${ext}.`;
  const lost=1-sum/moves;$('warn').textContent=lost>1e-9?`This ant went more than about 200 squares from home. Visits out there were not saved, so ${lost>.0001?(100*lost).toPrecision(3)+'%':'under 0.01%'} of its moves are missing here.`:'';
  smDirty=true;clear()}
 // 4x4 column-major helpers
@@ -156,7 +157,8 @@ new ResizeObserver(draw).observe(stage);matchMedia('(prefers-color-scheme:dark)'
 // A packed file, gunzipped: for each room the step in x, then the step in y, then the visits with their bytes set apart (all lowest bytes first)
 function unpack(buffer){const b=new Uint8Array(buffer),n=b.length/12,v=new DataView(buffer),rows=new Array(n);let x=0,y=0;
  for(let i=0;i<n;i++){x+=v.getInt16(2*i,true);y+=v.getInt16(2*n+2*i,true);let c=0;for(let k=7;k>=0;k--)c=c*256+b[4*n+k*n+i];rows[i]=[x,y,c]}return rows}
-const short=n=>{const e=Math.floor(Math.log10(n)+1e-9);return Math.round(n/10**e)+'e'+e};
+// The folder of a length: 1e10, 4e12, or end for the last move of an ant that left early, which is no round number
+const short=n=>{const e=Math.floor(Math.log10(n)+1e-9),d=n/10**e;return Number.isInteger(d)?d+'e'+e:'end'};
 /*END*/
 async function counts(w,n){
  const a=await fetch(SOURCE?`${SOURCE}${short(n)}/${w}.gz`:`/counts/${w}/${n}`);if(!a.ok)throw new Error(a.status);let b=await a.arrayBuffer();
@@ -167,7 +169,7 @@ let shown={word:'RRRLL',moves:4e12},ask=0;
 const mirror=w=>w.replace(/[LR]/g,c=>c==='L'?'R':'L');
 const lengths=w=>w in list?list[w]:null;
 function remember(){try{history.replaceState(null,'',`#${shown.word}-${shown.moves}${goal?'-log':''}`)}catch(e){}}
-function fillMoves(w,now){$('moves').replaceChildren(...lengths(w).map(n=>new Option(say(n),n,false,n===now)))}
+function fillMoves(w,now){$('moves').replaceChildren(...lengths(w).map(n=>new Option(len(n),n,false,n===now)))}
 async function show(word,moves){
  const q=++ask;let w=word;if(!lengths(w)&&lengths(mirror(w)))w=mirror(w);const has=lengths(w);
  if(!has){$('warn').textContent=/^[LR]+$/.test(word)?`${word} is not among the ${num(Object.keys(list).length)} words with saved visit counts.`:'A word has only the letters L and R.';return}
