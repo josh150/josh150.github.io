@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="An interactive guide to two Langton-type ants. One must always come home. The other can be cut off from home, and still gets back.">
+<title>Why the ant comes home · Wander</title>
+<style>
+/* Colors and type of this site's style.css, plus the board's own colors */
+:root {
+  color-scheme: light dark;
+  --paper: #feffff; --ink: #42465f; --secondary: #2e4265; --rule: #d3d6de; --red: #ff506c; --teal: #1799ab;
+  --board: #f3f4f7; --line: #d5d9e3; --track: #aab0c2; --way: #a6dae2; --stray: #ff9aa9;
+  --orange: #f07400; --yellow: #ffd21f; --frame: #42465f; --glow: #e2e6ef;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --paper: #42465f; --ink: #feffff; --secondary: #d4d9e8; --rule: #777b91; --red: #ff8799; --teal: #58c6d0;
+    --board: #33374d; --line: #4b506a; --track: #858aa3; --way: #2c6673; --stray: #ad4a65;
+    --orange: #ff8a2b; --yellow: #ffe366; --frame: #1d2030; --glow: #50556f;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+main { width: min(92%, 62rem); margin: 0 auto; padding: 2rem 0 2.5rem; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+h1, h2, h3 { font: normal 1em/1.13 var(--serif); text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 6vw, 3.7rem); letter-spacing: -.035em; margin: .25em 0 .3em; }
+.label { font: 500 .76rem/1.5 var(--mono); letter-spacing: .105em; text-transform: uppercase; }
+.intro { font: 1.25rem/1.38 var(--serif); max-width: 42rem; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .17em; }
+a:hover { color: var(--red); }
+.back { color: var(--red); }
+button, select { font: 1rem/1.2 var(--serif); color: inherit; background: none; border: 1px solid var(--rule); border-radius: 0; min-height: 2.75rem; padding: .4rem .9rem; cursor: pointer; touch-action: manipulation; }
+select { background: var(--paper); }
+button:hover { border-color: currentColor; }
+button[aria-disabled="true"] { opacity: .42; cursor: default; border-color: var(--rule); }
+:is(a, button, select, input, summary):focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.main-button { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Guide or free play */
+.tabs { display: flex; gap: clamp(1rem, 3vw, 1.3rem); border-bottom: 1px solid var(--rule); margin: 1.5rem 0 1.2rem; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: .5rem .1rem; font-size: clamp(1.05rem, 3.5vw, 1.35rem); }
+.tabs button[aria-pressed="true"] { border-bottom-color: var(--red); }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 clamp(1.6rem, 4vw, 3rem); align-items: start; }
+/* The board's size depends on the window only, so no step can resize it */
+.play { grid-row: 1 / 3; width: 100%; max-width: max(20rem, 66svh); }
+.strip { display: flex; align-items: center; justify-content: space-between; height: 2.6rem; }
+.word { display: flex; gap: .2rem; }
+.word span { display: grid; place-items: center; width: 1.75rem; height: 1.95rem; border: 1px solid var(--rule); border-bottom-width: .32rem; font: 1rem/1 var(--serif); }
+.word .next-run { margin-left: .4rem; }
+.word .orange { border-bottom-color: var(--orange); }
+.word .yellow { border-bottom-color: var(--yellow); }
+.word .now { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.word .now.orange { border-bottom-color: var(--orange); }
+.word .now.yellow { border-bottom-color: var(--yellow); }
+.count { font-variant-numeric: tabular-nums; }
+.count.cut { color: var(--ink); background: var(--stray); padding: .1rem .5rem; }
+#board { display: block; width: 100%; aspect-ratio: 1; background: var(--board); }
+
+.controls { padding-top: 2.6rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.row > button { flex: 1 1 0; }
+.steps { display: grid; grid-template-columns: repeat(6, 1fr) .6rem repeat(6, 1fr); list-style: none; margin-top: .55rem; }
+.steps button { display: block; width: 100%; min-height: 1.75rem; padding: 0; border: 0; position: relative; }
+.steps button::before { content: ""; position: absolute; inset: .72rem 1px auto; height: .3rem; background: var(--rule); }
+.steps button[data-past]::before { background: var(--teal); }
+.steps button[aria-current]::before { background: var(--ink); inset-block-start: .6rem; height: .55rem; }
+.steps li:nth-child(7) { grid-column-start: 8; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; font-size: .7rem; color: var(--secondary); }
+.choice { justify-content: space-between; margin-top: .5rem; }
+.pair { display: flex; }
+.pair button { letter-spacing: .04em; }
+.pair button + button { border-left: 0; }
+.pair button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.slider { margin-top: .5rem; }
+.slider input { display: block; width: 100%; height: 2rem; margin: 0; accent-color: var(--teal); }
+#ticks { display: block; width: 100%; height: .6rem; margin-bottom: .6rem; }
+
+/* All texts share one grid cell, so its height is that of the longest and nothing below it moves */
+.texts { display: grid; padding-top: 1.3rem; }
+.texts > * { grid-area: 1 / 1; visibility: hidden; }
+.texts > .on { visibility: visible; }
+.texts h2 { min-height: 1.13em; font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -.02em; margin-top: .25rem; }
+.texts p:not(.label) { margin-top: .75rem; max-width: 62ch; }
+.texts .label { color: var(--secondary); }
+.texts .hint { color: var(--secondary); font-size: .92rem; }
+.door { display: inline-block; width: 1.15em; height: .42em; margin: 0 .12em; border: 1.5px solid var(--frame); background: var(--yellow); transform: rotate(-35deg); vertical-align: .12em; }
+.door.orange { background: var(--orange); }
+.ring { display: inline-block; width: .72em; height: .72em; margin: 0 .1em; border: 2px solid var(--red); border-radius: 50%; vertical-align: -.03em; }
+
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1.3rem; list-style: none; margin-top: 1.3rem; padding-top: .8rem; border-top: 1px solid var(--rule); font-size: .87rem; color: var(--secondary); }
+.key li { display: flex; align-items: center; gap: .45rem; }
+.key svg { width: 1.9rem; height: 1rem; flex: none; }
+
+/* What is proved */
+.proved { margin-top: 3.2rem; border-top: 2px solid; padding-top: 1.6rem; }
+.proved > h2 { font-size: clamp(1.9rem, 4vw, 2.5rem); letter-spacing: -.02em; }
+.proved > p { margin-top: .8rem; max-width: 66ch; }
+.claims { list-style: none; margin-top: .9rem; }
+.claims li { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: .3rem 1.5rem; padding: 1.3rem 0 1.4rem; border-bottom: 1px solid var(--rule); }
+.claims .label { color: var(--secondary); padding-top: .25rem; letter-spacing: .06em; }
+.claims h3 { font-size: 1.42rem; letter-spacing: -.02em; line-height: 1.24; }
+.claims p:not(.label) { margin-top: .6rem; max-width: 66ch; }
+.proved .review { border-left: 3px solid var(--red); padding: .1rem 0 .1rem 1.3rem; margin-top: 1.6rem; }
+details { border-bottom: 1px solid var(--rule); max-width: 100%; }
+details:first-of-type { margin-top: 1.6rem; border-top: 1px solid var(--rule); }
+summary { display: flex; align-items: baseline; gap: .7rem; padding: 1rem 0; cursor: pointer; list-style: none; font: 1.25rem/1.25 var(--serif); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "+"; width: 1rem; font: 1.3rem/1 var(--mono); color: var(--red); }
+details[open] > summary::before { content: "−"; }
+details ol { margin: 0 0 1.4rem 1.2rem; max-width: 66ch; }
+details li { padding-left: .4rem; }
+details li + li { margin-top: .6rem; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; margin-top: 2rem; font-size: .85rem; color: var(--secondary); }
+
+/* The board's drawing. One unit is one tile */
+.lines { stroke: var(--line); stroke-width: .024; fill: none; }
+.tracks { stroke: var(--track); stroke-width: .04; fill: none; }
+.way, .stray { stroke: var(--way); stroke-width: .2; fill: none; stroke-linecap: round; }
+.stray { stroke: var(--stray); }
+.walked { stroke: var(--teal); stroke-width: .08; fill: none; stroke-linecap: round; }
+.home-loop { stroke: var(--teal); stroke-width: .11; fill: none; stroke-linecap: round; stroke-dasharray: .001 .21; }
+.door-frame { stroke: var(--frame); stroke-width: .2; stroke-linecap: round; }
+.door-orange, .door-yellow { stroke: var(--orange); stroke-width: .125; stroke-linecap: round; }
+.door-yellow { stroke: var(--yellow); }
+.last { fill: var(--glow); }
+.look { fill: none; stroke: var(--ink); stroke-width: .07; }
+.odd { fill: var(--board); stroke: var(--red); stroke-width: .07; }
+.home { fill: var(--ink); stroke: var(--board); stroke-width: .07; paint-order: stroke; stroke-linejoin: round; }
+.ant { fill: var(--ink); stroke: var(--board); stroke-width: .05; paint-order: stroke; }
+.ant path { stroke: var(--ink); stroke-width: .028; stroke-linecap: round; fill: none; }
+
+@media (max-width: 48rem) {
+  main { width: 89%; padding-top: 1.3rem; }
+  .intro { font-size: 1.12rem; }
+  .tabs { margin: 1rem 0 .6rem; }
+  .stage { display: block; }
+  .play { margin: 0 auto; }
+  .controls { padding-top: .75rem; }
+  .texts { padding-top: 1rem; }
+  .count { font-size: .7rem; letter-spacing: .06em; }
+  .row > button { padding-inline: .4rem; }
+  .claims li { display: block; }
+  .claims h3 { margin-top: .3rem; }
+}
+@media (max-width: 22rem) {
+  .word span { width: 1.4rem; }
+  .count { font-size: .62rem; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="label"><a class="back" href="index.html#research-notes">Wander research notes</a></p>
+  <h1>Why the ant comes home</h1>
+  <p class="intro">An ant walks on a grid and turns left or right by a fixed rule. Its path looks aimless. Yet the first ant on this page must always return to where it began. See why, then see what changes when its rule gets one more right turn.</p>
+</header>
+
+<noscript><p>The board on this page needs JavaScript. The text of the guide and the list of what is proved can be read without it.</p>
+<style>.play, .controls, .tabs, #free { display: none; } .stage, .texts { display: block; } .texts > * { visibility: visible; margin-bottom: 2rem; }</style></noscript>
+
+<div class="tabs" role="group" aria-label="Guide or free play">
+  <button id="to-guide" aria-pressed="true">Guide</button>
+  <button id="to-free" aria-pressed="false">Explore on your own</button>
+</div>
+
+<div class="stage">
+  <section class="play" aria-label="Board">
+    <div class="strip"><div id="word" class="word" role="img"></div><p id="count" class="label count"></p></div>
+    <svg id="board" viewBox="-4.1 -5.1 10.2 10.2" role="img" aria-label="The ant’s board"></svg>
+    <p id="status" class="sr" role="status"></p>
+  </section>
+
+  <section class="controls" aria-label="Controls">
+    <div id="guide-controls">
+      <div class="row">
+        <button id="step-back">Back</button>
+        <button id="replay">Replay</button>
+        <button id="step-next" class="main-button">Next</button>
+      </div>
+      <ol id="steps" class="steps" aria-label="Steps of the guide"></ol>
+      <div class="parts label" aria-hidden="true"><span>RRLL</span><span>RRRLL</span></div>
+    </div>
+
+    <div id="free-controls" hidden>
+      <div class="row">
+        <button id="move-back">Back</button>
+        <button id="run" class="main-button">Play</button>
+        <button id="move-on">Forward</button>
+      </div>
+      <div class="slider">
+        <input id="time" type="range" min="0" step="1" value="0" aria-label="Move">
+        <svg id="ticks" aria-hidden="true" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="row">
+        <button id="last-home">Last home</button>
+        <button id="next-home">Next home</button>
+        <button id="next-cut">Next cut</button>
+      </div>
+      <div class="row choice">
+        <div class="pair" id="ants" role="group" aria-label="Ant"><button data-ant="RRLL" aria-pressed="false">RRLL</button><button data-ant="RRRLL" aria-pressed="true">RRRLL</button></div>
+        <label for="speed" class="sr">Speed</label>
+        <select id="speed"><option value="700">Slow</option><option value="260" selected>Medium</option><option value="70">Fast</option></select>
+      </div>
+    </div>
+  </section>
+
+  <div class="texts" id="texts">
+    <section data-ant="RRLL" data-from="0" data-to="0">
+      <p class="label"></p>
+      <h2>One ant, one rule</h2>
+      <p>The ant walks from tile to tile. Each tile turns it a quarter turn, to the right on the ant’s first two visits and to the left on the next two. Then the tile starts over. We write this rule as RRLL.</p>
+      <p>Two curved tracks on every tile show which way it will turn the ant next. At the start every tile turns right.</p>
+    </section>
+    <section data-ant="RRLL" data-from="0" data-to="4">
+      <p class="label"></p>
+      <h2>Home in four moves</h2>
+      <p>Four right turns take the ant round one corner and back. It is where it started and faces the same way. That is what we call home.</p>
+      <p>The shaded loop is the way ahead. You find it by following the tracks from tile to tile.</p>
+    </section>
+    <section data-ant="RRLL" data-from="4" data-to="8">
+      <p class="label"></p>
+      <h2>The tracks flip</h2>
+      <p>After its second right turn, a tile turns left next. Its tracks flip to show that.</p>
+      <p>Four tiles have flipped now, and small circles have merged into one larger loop. It is still a loop, so the tracks still lead home. This time the way is 20 moves long.</p>
+    </section>
+    <section data-ant="RRLL" data-from="8" data-to="28" data-look="0,0 1,0 1,-1 0,-1">
+      <p class="label"></p>
+      <h2>What could go wrong</h2>
+      <p>The loop crosses the four outlined tiles twice. If one of them flipped after the first crossing, the ant would come back to the wrong tracks and lose its way.</p>
+      <p>That doesn’t happen, because the turns come in pairs. The first crossing uses one left turn, and the second uses the other. Only then does the tile flip.</p>
+    </section>
+    <section data-ant="RRLL" data-from="28" data-to="36" data-doors>
+      <p class="label"></p>
+      <h2>Shut doors make rings</h2>
+      <p>Some tiles will flip on the very next visit. Put a yellow door <i class="door"></i> on each of them, between its two tracks. No track runs through a shut door.</p>
+      <p>Now count the doors at each corner. Whenever the ant is home the number is even, so the doors join up into closed rings. A door’s two tracks lie on opposite sides of a ring, and the loop home can’t use both. It passes each door only once, so the tile can safely flip behind the ant.</p>
+    </section>
+    <section data-ant="RRLL" data-from="36" data-to="56" data-doors data-odd>
+      <p class="label"></p>
+      <h2>Home, again and again</h2>
+      <p>Each move puts up a door or opens one, and a corner beside the ant moves along it, from one end to the other. So a corner with an odd number of doors, marked with a red circle <i class="ring"></i>, is always beside the ant or beside home.</p>
+      <p>When the ant gets home, the odd corners cancel. Every count is even, and the argument starts again. So this ant comes home forever.</p>
+    </section>
+    <section data-ant="RRRLL" data-from="0" data-to="6" data-doors>
+      <p class="label"></p>
+      <h2>One more right turn</h2>
+      <p>The second ant follows RRRLL: three right turns, then two left. With three right turns in a row, a door stays shut for one visit more. So we give it two colors.</p>
+      <p>An orange door <i class="door orange"></i> will take two more visits. The first turns it yellow. A yellow door <i class="door"></i> opens on the next visit. Here the ant has made six moves, and two of its four doors have turned yellow.</p>
+    </section>
+    <section data-ant="RRRLL" data-from="6" data-to="12" data-doors>
+      <p class="label"></p>
+      <h2>The doors open</h2>
+      <p>On its third visit the ant opens each yellow door. At once the tile’s tracks swing round and run through the gap.</p>
+      <p>All four doors are open now, and the way home is the same loop of 20 moves that the first ant had. So far the third right turn has done no harm.</p>
+    </section>
+    <section data-ant="RRRLL" data-from="256" data-to="256" data-doors>
+      <p class="label"></p>
+      <h2>A yellow door in the way</h2>
+      <p>We skip to move 256. The ant is home, and the tracks lead round and home again in 36 moves.</p>
+      <p>But look at the outlined tile. Its door is yellow and one end of it is loose, so the loop goes round that end and passes the door on both sides. The first ant never meets this, because its doors close up into rings. Three right turns don’t split into pairs, and here corners can stay odd.</p>
+    </section>
+    <section data-ant="RRRLL" data-from="256" data-to="260" data-doors>
+      <p class="label"></p>
+      <h2>Cut off</h2>
+      <p>The ant passes the yellow door for the first time. The door opens, and the track it needed for the second pass is gone.</p>
+      <p>Now the tracks lead round the red loop: four left turns and back to the same place. Home is not on it. Home is on the dotted loop.</p>
+    </section>
+    <section data-ant="RRRLL" data-from="260" data-to="261" data-doors>
+      <p class="label"></p>
+      <h2>Joined again</h2>
+      <p>The next tile had a yellow door too, with the red loop on one side and the dotted loop on the other. The ant has just opened it, and the two loops have become one. Home is ahead again, 39 moves away.</p>
+      <p>It always works this way round. Only a right turn can open a door that cuts the ant off. Only a left turn can open one that joins it back.</p>
+    </section>
+    <section data-ant="RRRLL" data-from="261" data-to="304" data-doors>
+      <p class="label"></p>
+      <h2>Home after all</h2>
+      <p>On the way another door cuts the ant off, at move 293, and the next move joins it back. At move 304 it is home.</p>
+      <p>Is that luck? No. Every cut ends, and this ant too comes home again and again. The list <a href="#proved">below</a> says what is proved and how.</p>
+      <p>Now try it yourself: follow either ant move by move.</p>
+    </section>
+
+    <section id="free">
+      <h2 id="free-title"></h2>
+      <p id="free-move"></p>
+      <p id="free-way"></p>
+      <p class="hint">Press Play or drag the slider. Under it, a short mark shows each return home and a tall red mark each cut.</p>
+    </section>
+  </div>
+</div>
+
+<ul class="key" aria-label="Key to the board">
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M3 19A16 16 0 0 1 19 3" fill="none" stroke="var(--track)" stroke-width="2.4"/><path d="M19 19A16 16 0 0 1 35 3" fill="none" stroke="var(--track)" stroke-width="2.4"/></svg>tracks</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M5 10H33" stroke="var(--way)" stroke-width="9" stroke-linecap="round"/></svg>the way home</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M4 10H34" stroke="var(--teal)" stroke-width="3.6" stroke-linecap="round"/></svg>walked since home</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M12 11L19 4L26 11V18H12Z" fill="var(--ink)"/></svg>home</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M8 16L30 4" stroke="var(--frame)" stroke-width="9" stroke-linecap="round"/><path d="M8 16L30 4" stroke="var(--orange)" stroke-width="5.5" stroke-linecap="round"/></svg>door, two visits left</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M8 16L30 4" stroke="var(--frame)" stroke-width="9" stroke-linecap="round"/><path d="M8 16L30 4" stroke="var(--yellow)" stroke-width="5.5" stroke-linecap="round"/></svg>door, opens on the next visit</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M5 10H33" stroke="var(--stray)" stroke-width="9" stroke-linecap="round"/></svg>the ant’s loop while cut off</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M4 10H35" stroke="var(--teal)" stroke-width="5" stroke-linecap="round" stroke-dasharray=".01 7.5"/></svg>home’s loop while cut off</li>
+  <li><svg viewBox="0 0 38 20" aria-hidden="true"><rect x="10.5" y="1.5" width="17" height="17" fill="var(--ink)"/><text x="19" y="15" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="var(--paper)">R</text></svg>the turn just made</li>
+</ul>
+
+<section id="proved" class="proved">
+  <h2>What is proved</h2>
+  <p>“Home” means the ant’s starting place with the ant facing its starting way, on a board where no tile has been visited before. The ant is “cut off” when the tracks, as they stand now, lead it round a loop without home.</p>
+  <ol class="claims">
+    <li><p class="label">RRLL<br>Known since 1995</p><div>
+      <h3>RRLL comes home again and again, forever</h3>
+      <p>Bernd Rümmler proved it for LLRR, the mirror image of this ant. Serge Troubetzkoy extended the proof to other rules, and Jim Propp reworked it for the article <a href="https://arxiv.org/abs/math/9501233">“Further travels with my ant”</a> by David Gale, Jim Propp, Scott Sutherland and Serge Troubetzkoy (<i>Mathematical Intelligencer</i> 17, no. 3, 1995). It holds for every rule whose runs of equal turns all have even length, with the rule written in a circle. The tracks and the doors are Rümmler’s picture too. There the doors are called diagonals. The first half of this guide retells that proof. For RRLL, and every other rule made of pairs RR and LL, the return has also been <a href="https://github.com/josh150/matched-ants">checked in Lean</a>.</p>
+    </div></li>
+    <li><p class="label">RRRLL<br>Checked in Lean</p><div>
+      <h3>Every cut ends</h3>
+      <p>Whenever RRRLL is cut off from home, it is joined again after finitely many moves. The proof has been checked in full by Lean, a program that verifies every step of a proof.
+      In a run of 20 million moves the ant was cut off 223,927 times and joined again each time.</p>
+    </div></li>
+    <li><p class="label">RRRLL<br>Written proof with a computer search</p><div>
+      <h3>RRRLL comes home again and again, forever</h3>
+      <p>In the long run, at least 1 in 825 of its moves start from home. The proof is written out and rests on a large computer search. It has not been checked in Lean. The true share seems to be much higher: in a run of a billion moves it was about 1 in 18.</p>
+    </div></li>
+    <li><p class="label">RRRLL<br>Checked in Lean</p><div>
+      <h3>Right turns cut, left turns join</h3>
+      <p>A door that cuts RRRLL off from home is always opened by a right turn, and a door that joins it back by a left turn. For RRLL no door ever cuts the ant off. The end of this page explains why, using the picture. The proof in Lean gets there another way, by counting turns.</p>
+    </div></li>
+    <li><p class="label">RRRLL<br>Checked in Lean</p><div>
+      <h3>RRRLL spreads very slowly</h3>
+      <p>The greatest distance it has reached grows only like the logarithm of the number of moves. And the corner on its right at the start is on its right for at least T/50 − 3 of its first T moves. See the <a href="https://github.com/josh150/rrrll-logarithmic-growth">Lean proof</a>.</p>
+    </div></li>
+    <li><p class="label">RRRLL<br>Open</p><div>
+      <h3>How it shares out its time</h3>
+      <p>We don’t know whether the share of time that RRRLL spends at each corner of the board settles down in the long run, or to what.</p>
+    </div></li>
+  </ol>
+  <p class="review">The idea and the approach for RRRLL are Josh Miller’s: taking the 1995 picture of tracks and doors over to this ant, giving the doors a second color, following the tracks as they shift each time a door opens, and bounding each trip home with a running score. AI worked out the proofs under Josh’s direction, and wrote the computer searches and the Lean. Each result has been reviewed by AI. No person has reviewed them independently. The RRRLL proofs will be linked here when their repository is public.</p>
+
+  <details>
+    <summary>The RRLL argument in full</summary>
+    <ol>
+      <li>Only finitely many tiles have been visited. Away from them the tracks form small circles. So every track closes up into a loop, and the loop through home leads back to home.</li>
+      <li>A tile has two tracks, so the loop crosses it at most twice.</li>
+      <li>A tile without a door gives the same turn on its next two visits. The ant can cross it twice and find the same tracks both times.</li>
+      <li>A tile with a door is crossed at most once. When the ant is home, an even number of doors meet at every corner, so each door is part of a closed ring of doors. The ring separates the tile’s two tracks. Tracks never cross a shut door, so one loop can’t use both.</li>
+      <li>So no tile flips while the ant still needs it, and the ant gets home.</li>
+      <li>A right turn moves the corner on the ant’s left along the tile’s door, and a left turn moves the corner on its right. The same move puts up or opens that door. So only the two corners beside home and the two beside the ant can have an odd number of doors. At home they are the same corners and cancel. Every corner is even again, as on the empty board, and the next trip begins.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Why right turns cut and left turns join</summary>
+    <ol>
+      <li>Look at the corner on the ant’s right. A right turn goes round it. A left turn moves it along the tile’s door.</li>
+      <li>In RRRLL the left turns still come in pairs. So for the doors on left-turning tiles the old count works: only two corners can have an odd number of them, the one on the right of home and the one on the ant’s right.</li>
+      <li>Follow the tracks from the ant round its loop. No track crosses a shut door, so the doors on each side of the loop keep to that side, and each side has an even number of odd corners. So those two corners are on the same side, the right.</li>
+      <li>If home is not on the ant’s loop, home’s own loop passes the corner on the right of home. So it lies on the right of the ant’s loop.</li>
+      <li>Opening a door changes that one tile. So it can cut the ant off, or join it back, only if the ant’s loop has one of the tile’s two tracks and home’s loop has the other.</li>
+      <li>When a left turn has just opened a door, or a right turn is just about to, the tile turns right and the ant’s loop goes round the corner on its right. The tile’s other track is then not on the right of the ant’s loop, so it is not on home’s loop. So the left turn has not cut the ant off, and the right turn does not join it back.</li>
+    </ol>
+  </details>
+</section>
+
+<footer>
+  <p>Made with AI under Josh Miller’s direction. <a href="LICENSE">MIT License</a> · <a href="NOTICE">Scope and provenance</a></p>
+  <a href="https://github.com/josh150">Josh Miller on GitHub</a>
+</footer>
+</main>
+
+<script>
+/* ENGINE. No page code in here.
+   Tile (x, y) is the unit square with its lower left corner at (x, y), and y points up. The ant stands in the middle
+   of a tile's edge, about to enter that tile. Headings: 0 up, 1 right, 2 down, 3 left. */
+const LAST = 1056;                                    // both ants are home at this move
+const DX = [0, 1, 0, -1], DY = [1, 0, -1, 0];
+const START = { x: 0, y: 0, h: 0 };
+const tileOf = p => p.x + "," + p.y;
+const same = (p, q) => p.x === q.x && p.y === q.y && p.h === q.h;
+function turned(p, letter) {                          // one move: cross the tile with a quarter turn
+  const h = (p.h + (letter === "R" ? 1 : 3)) % 4;
+  return { x: p.x + DX[h], y: p.y + DY[h], h };
+}
+function corner(p, side) {                            // the corner on the ant's right (R) or left (L)
+  const right = [[1, 0], [0, 0], [0, 1], [1, 1]], left = [[0, 0], [0, 1], [1, 1], [1, 0]];
+  const [a, b] = (side === "R" ? right : left)[p.h];
+  return [p.x + a, p.y + b];
+}
+// A tile is always entered along one direction only, up and down or left and right, like a chessboard.
+const entries = (x, y) => [0, 2].map(h => ({ x, y, h: h + ((x + y) & 1) }));
+// A door joins the two corners that the tile's tracks do not go round.
+const doorEnds = (x, y, letter) => entries(x, y).map(p => corner(p, letter === "R" ? "L" : "R"));
+const visitsLeft = (word, used) => {                  // visits until the tile's tracks flip
+  let n = 1;
+  while (word[(used + n) % word.length] === word[used]) n++;
+  return n;
+};
+function doorOn(word, used) {                         // none before the first turn of a run, then the visits left
+  const fresh = word[(used + word.length - 1) % word.length] !== word[used];
+  return fresh ? 0 : visitsLeft(word, used);
+}
+function follow(word, board, from) {                  // the tracks from a place up to home, or once round if home is not on them
+  const path = [];
+  let p = from;
+  do {
+    const letter = word[board.get(tileOf(p)) || 0];
+    path.push({ ...p, letter });
+    p = turned(p, letter);
+  } while (!same(p, START) && !same(p, from));
+  return { path, home: same(p, START) };
+}
+function simulate(word, last) {                       // everything the page shows, for every move
+  const board = new Map(), moments = [];
+  let ant = START, made = null, trip = 0, homes = 0, cutAt = null;
+  for (let t = 0; ; t++) {
+    const isHome = same(ant, START);
+    if (isHome) { trip = t; homes++; }
+    const { path, home } = follow(word, board, ant);
+    const wasCut = cutAt !== null;
+    cutAt = home ? null : cutAt ?? t;
+    const homeLoop = home ? null : follow(word, board, START).path;
+    // The doors that matter: on the way home the first yellow door passed twice, and when cut off the yellow doors between the two loops.
+    const ready = k => doorOn(word, board.get(k) || 0) === 1, tiles = path.map(tileOf);
+    let look = [];
+    if (home) {
+      const first = tiles.find((k, i) => ready(k) && tiles.indexOf(k, i + 1) > 0);
+      if (first) look = [first];
+    } else {
+      const other = new Set(homeLoop.map(tileOf));
+      look = [...new Set(tiles)].filter(k => other.has(k) && ready(k));
+    }
+    moments.push({ t, ant, made, board: new Map(board), path, home, isHome, homes, trip, homeLoop, cutAt, joined: wasCut && home, look });
+    if (t === last) return moments;
+    const tile = tileOf(ant), used = board.get(tile) || 0;
+    made = { ...ant, tile, used, letter: word[used] };
+    board.set(tile, (used + 1) % word.length);
+    ant = turned(ant, word[used]);
+  }
+}
+function oddCorners(word, board) {                    // corners where an odd number of doors meet
+  const odd = new Map();
+  for (const [k, used] of board) if (doorOn(word, used)) {
+    const [x, y] = k.split(",").map(Number);
+    for (const c of doorEnds(x, y, word[used])) odd.has(c + "") ? odd.delete(c + "") : odd.set(c + "", c);
+  }
+  return [...odd.values()];
+}
+/* END ENGINE */
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const RUNS = { RRLL: simulate("RRLL", LAST), RRRLL: simulate("RRRLL", LAST) };
+const X0 = -4, Y0 = -5, SIZE = 10;                    // the part of the endless board that is shown. It holds all 1,056 moves of both ants
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---------- drawing ---------- */
+const middle = p => [[p.x + .5, p.y], [p.x, p.y + .5], [p.x + .5, p.y + 1], [p.x + 1, p.y + .5]][p.h];
+function arc(p, letter) {
+  const [a, b] = middle(p), [c, d] = middle(turned(p, letter));
+  return `M${a} ${-b}A.5 .5 0 0 ${letter === "R" ? 1 : 0} ${c} ${-d}`;
+}
+const arcs = path => path.map(p => arc(p, p.letter)).join("");
+const unbroken = path => arcs(path).replace(/(?!^)M\S+ [^A]+/g, "");   // one line, so that the dots keep their spacing
+const doorLine = ([a, b], name) => `<line class="${name}" x1="${a[0]}" y1="${-a[1]}" x2="${b[0]}" y2="${-b[1]}"/>`;
+const ANT = `<ellipse cy="-.2" rx=".085" ry=".1"/><ellipse rx=".075" ry=".11"/><ellipse cy=".23" rx=".115" ry=".16"/><path d="M-.05-.05L-.23-.16M.05-.05L.23-.16M-.06 .01H-.26M.06 .01H.26M-.05 .06L-.23 .22M.05 .06L.23 .22M-.03-.28L-.11-.4M.03-.28L.11-.4"/>`;
+function antPlace(p, letter, f) {                     // f: how far along the arc of its next move
+  let [x, y] = middle(p), angle = p.h * 90;
+  if (f) {
+    const [cx, cy] = corner(p, letter), turn = (letter === "R" ? -1 : 1) * f * Math.PI / 2, u = x - cx, v = y - cy;
+    x = cx + u * Math.cos(turn) - v * Math.sin(turn);
+    y = cy + u * Math.sin(turn) + v * Math.cos(turn);
+    angle -= turn * 180 / Math.PI;
+  }
+  return `translate(${x} ${-y}) rotate(${angle})`;
+}
+let grid = "";
+for (let i = 0; i <= SIZE; i++) grid += `M${X0 + i} ${-Y0}v${-SIZE}M${X0} ${-Y0 - i}h${SIZE}`;
+
+function draw(word, t, show) {                        // the board after move t
+  const run = RUNS[word], now = run[t], walked = run.slice(now.trip + 1, t + 1).map(m => m.made);
+  let tracks = "", frames = "", doors = ["", "", ""];
+  for (let x = X0; x < X0 + SIZE; x++) for (let y = Y0; y < Y0 + SIZE; y++) {
+    const used = now.board.get(x + "," + y) || 0, letter = word[used];
+    for (const p of entries(x, y)) tracks += arc(p, letter);
+    const left = show.doors ? doorOn(word, used) : 0;
+    if (left) {
+      const ends = doorEnds(x, y, letter);
+      frames += doorLine(ends, "door-frame");
+      doors[left] += doorLine(ends, left === 1 ? "door-yellow" : "door-orange");
+    }
+  }
+  const look = show.look || (show.doors ? now.look : []);
+  let out = "";
+  if (now.made) out += `<rect class="last" x="${now.made.x}" y="${-now.made.y - 1}" width="1" height="1"/>`;
+  out += `<path class="lines" d="${grid}"/><path class="tracks" d="${tracks}"/>`;
+  out += `<path class="${now.home ? "way" : "stray"}" d="${arcs(now.path)}"/>`;
+  if (now.homeLoop) out += `<path class="home-loop" d="${unbroken(now.homeLoop)}"/>`;
+  out += `<path class="walked" d="${arcs(walked)}"/><path class="walked" id="stride" pathLength="1" stroke-dasharray="0 2"/>`;
+  out += frames + doors[2] + doors[1];
+  out += look.map(k => { const [x, y] = k.split(",").map(Number); return `<rect class="look" x="${x + .035}" y="${-y - .965}" width=".93" height=".93"/>`; }).join("");
+  if (show.odd) out += oddCorners(word, now.board).map(([x, y]) => `<circle class="odd" cx="${x}" cy="${-y}" r=".13"/>`).join("");
+  out += `<path class="home" d="M.5-.26L.76-.01H.68V.2H.32V-.01H.24Z"/>`;
+  out += `<g class="ant" id="ant" transform="${antPlace(now.ant)}">${ANT}</g>`;
+  $("board").innerHTML = out;
+  strip(word, now, show.doors);
+}
+function stride(word, t, f) {                         // the ant a part f of the way through move t
+  const { made } = RUNS[word][t];
+  $("ant").setAttribute("transform", antPlace(made, made.letter, f));
+  $("stride").setAttribute("d", arc(made, made.letter));
+  $("stride").setAttribute("stroke-dasharray", f + " 2");
+}
+const TURNS = { RRLL: ["first right", "second right", "first left", "second left"], RRRLL: ["first right", "second right", "third right", "first left", "second left"] };
+function strip(word, now, doors) {
+  $("word").innerHTML = [...word].map((letter, i) => {
+    const left = doors ? doorOn(word, i) : 0, names = [["", "yellow", "orange"][left]];
+    if (i && word[i - 1] !== letter) names.push("next-run");
+    if (now.made?.used === i) names.push("now");
+    return `<span class="${names.join(" ")}">${letter}</span>`;
+  }).join("");
+  $("word").setAttribute("aria-label", `Rule ${word}.` + (now.made ? ` Turn just made: ${TURNS[word][now.made.used]}.` : ""));
+  $("count").textContent = `Move ${now.t}` + (now.home ? now.isHome ? " · home" : "" : " · cut off");
+  $("count").classList.toggle("cut", !now.home);
+  $("board").setAttribute("aria-label", `Board of the ${word} ant after move ${now.t}. ` + (now.isHome ? "The ant is home." : now.home ? `Home is ${now.path.length} moves ahead on the tracks.` : "The ant is cut off from home."));
+}
+
+/* ---------- running from one move to another ---------- */
+let frame = 0;
+function stop() { cancelAnimationFrame(frame); frame = 0; }
+function travel(word, from, to, pace, show, each, done) {
+  stop();
+  let t = from, begun = performance.now();
+  draw(word, t, show);
+  const tick = now => {
+    const ms = pace();
+    let f = (now - begun) / ms;
+    if (f >= 1) {
+      const steps = Math.min(to - t, Math.min(8, Math.floor(f)));
+      t += steps; begun = now - Math.min(f - Math.floor(f), 1) * ms; f = (now - begun) / ms;
+      draw(word, t, show); each?.(t);
+      if (t >= to) { frame = 0; return done?.(); }
+    }
+    if (!calm.matches) stride(word, t + 1, Math.max(0, f));
+    frame = requestAnimationFrame(tick);
+  };
+  if (from < to) frame = requestAnimationFrame(tick); else done?.();
+}
+
+/* ---------- the guide ---------- */
+const STEPS = [...document.querySelectorAll("#texts > [data-ant]")].map((el, i) => ({
+  el, word: el.dataset.ant, from: +el.dataset.from, to: +el.dataset.to, title: el.querySelector("h2").textContent,
+  show: { doors: "doors" in el.dataset, odd: "odd" in el.dataset, look: el.dataset.look?.split(" ") }
+}));
+STEPS.forEach((s, i) => {
+  s.el.querySelector(".label").textContent = `Step ${i + 1} of ${STEPS.length}`;
+  const item = document.createElement("li"), button = document.createElement("button");
+  button.setAttribute("aria-label", `Step ${i + 1}: ${s.title}`);
+  button.title = s.title;
+  button.onclick = () => goTo(i);
+  item.append(button);
+  $("steps").append(item);
+});
+let mode = "guide", step = 0;
+const off = (button, is) => button.setAttribute("aria-disabled", is);
+const press = (button, action) => button.addEventListener("click", () => button.getAttribute("aria-disabled") === "true" || action());
+function showText(el) { for (const e of $("texts").children) e.classList.toggle("on", e === el); }
+function remember(hash) { try { history.replaceState(null, "", "#" + hash); } catch { /* not allowed for some local files */ } }
+function playStep(s) {
+  const moves = s.to - s.from, ms = Math.max(150, Math.min(650, 5200 / moves));
+  travel(s.word, s.from, s.to, () => ms, s.show);
+}
+function goTo(i, play = true, keep = true) {
+  const s = STEPS[step = i];
+  stop();
+  showText(s.el);
+  if (play && !calm.matches) playStep(s); else draw(s.word, s.to, s.show);
+  [...$("steps").children].forEach((li, j) => {
+    li.firstChild.toggleAttribute("data-past", j < i);
+    if (j === i) li.firstChild.setAttribute("aria-current", "step"); else li.firstChild.removeAttribute("aria-current");
+  });
+  off($("step-back"), i === 0);
+  off($("replay"), s.from === s.to);
+  $("step-next").textContent = i === STEPS.length - 1 ? "Explore" : "Next";
+  $("status").textContent = `Step ${i + 1} of ${STEPS.length}. ${s.title}. ${s.el.innerText.split("\n").filter(Boolean).slice(2).join(" ")}`;
+  if (keep) remember("step-" + (i + 1));
+}
+const back = () => goTo(step - 1, false);
+const next = () => step === STEPS.length - 1 ? explore() : goTo(step + 1);
+press($("step-back"), back);
+press($("step-next"), next);
+press($("replay"), () => playStep(STEPS[step]));
+
+/* ---------- free play ---------- */
+let word = "RRRLL", t = 0, running = false;
+const SHOW = { doors: true };
+const moves = n => n === 1 ? "1 move" : `${n} moves`;
+const DID = {
+  RRLL: ["It gets a yellow door.", "That opens its door, and its tracks flip.", "It gets a yellow door.", "That opens its door, and its tracks flip."],
+  RRRLL: ["It gets an orange door.", "Its door turns from orange to yellow.", "That opens its door, and its tracks flip.", "It gets a yellow door.", "That opens its door, and its tracks flip."]
+};
+function describe(at) {
+  const now = RUNS[word][at], { made } = now;
+  $("free-title").textContent = !at ? "An empty board" : now.isHome ? "Home" : !now.home ? "Cut off" : now.joined ? "Joined again" : `Home is ${moves(now.path.length)} ahead`;
+  $("free-move").textContent = made ? `The last tile gave its ${TURNS[word][made.used]} turn. ${DID[word][made.used]}` : "Every tile turns the ant right on the first visit, so the tracks are all small circles.";
+  let way;
+  if (!now.home) way = `The ant’s own loop is ${moves(now.path.length)} long and misses home. Home’s loop is ${moves(now.homeLoop.length)} long. `
+    + (now.look.length ? `When the ant opens ${now.look.length === 1 ? "the outlined door" : "one of the outlined doors"}, the loops join.` : "");
+  else {
+    way = now.isHome ? `The tracks lead round and home again in ${moves(now.path.length)}.` : now.joined ? `The two loops have joined. Home is ${moves(now.path.length)} ahead.` : "The shaded way follows the tracks as they stand now.";
+    if (now.look.length) way += " But it passes the outlined yellow door twice, so that door will cut the ant off.";
+  }
+  if (at === LAST) way += " This page stops here. The ant goes on forever.";
+  $("free-way").textContent = way;
+}
+function settle(at, speak = true) {                   // after any change of the move
+  t = at;
+  describe(t);
+  $("time").value = t;
+  $("time").setAttribute("aria-valuetext", $("count").textContent);
+  off($("move-back"), t === 0); off($("last-home"), t === 0);
+  off($("move-on"), t === LAST); off($("next-home"), t === LAST); off($("run"), t === LAST);
+  off($("next-cut"), !RUNS[word].some(m => m.t > t && m.cutAt === m.t));
+  if (speak) $("status").textContent = `${$("count").textContent}. ${$("free-move").textContent} ${$("free-way").textContent}`;
+}
+function pause() { running = false; $("run").textContent = "Play"; }
+function jump(at) { stop(); pause(); draw(word, at, SHOW); settle(at); }
+function play() {
+  if (running) { jump(t); return; }
+  running = true;
+  $("run").textContent = "Pause";
+  travel(word, t, LAST, () => +$("speed").value, SHOW, at => settle(at, false), () => jump(LAST));
+}
+const walk = by => {
+  const at = Math.max(0, Math.min(LAST, t + by));
+  if (by !== 1 || at === t || calm.matches) return jump(at);
+  pause();
+  settle(at);
+  travel(word, at - 1, at, () => Math.min(350, +$("speed").value), SHOW);
+};
+const homes = () => RUNS[word].filter(m => m.isHome);
+press($("move-back"), () => walk(-1));
+press($("move-on"), () => walk(1));
+press($("run"), play);
+press($("last-home"), () => jump(homes().findLast(m => m.t < t).t));
+press($("next-home"), () => jump(homes().find(m => m.t > t).t));
+press($("next-cut"), () => jump(RUNS[word].find(m => m.t > t && m.cutAt === m.t).t));
+$("time").max = LAST;
+$("time").addEventListener("input", e => jump(+e.target.value));
+function choose(name) {
+  word = name;
+  for (const b of $("ants").children) b.setAttribute("aria-pressed", b.dataset.ant === word);
+  // The slider's thumb is about 16 pixels wide, so its middle stops 8 pixels from each end.
+  const wide = $("time").clientWidth || 400, at = m => 8 + (wide - 16) * m / LAST;
+  $("ticks").setAttribute("viewBox", `0 0 ${wide} 10`);
+  $("ticks").innerHTML = `<path stroke="var(--secondary)" d="${homes().map(m => `M${at(m.t)} 0v5`).join("")}"/>`
+    + `<path stroke="var(--red)" stroke-width="3" d="${RUNS[word].filter(m => m.cutAt === m.t).map(m => `M${at(m.t)} 0v10`).join("")}"/>`;
+}
+$("ants").addEventListener("click", e => { const name = e.target.dataset.ant; if (name && name !== word) { choose(name); jump(t); } });
+new ResizeObserver(() => choose(word)).observe($("time"));
+
+/* ---------- switching, keys ---------- */
+function setMode(name) {
+  mode = name;
+  stop(); pause();
+  $("guide-controls").hidden = mode !== "guide";
+  $("free-controls").hidden = mode !== "free";
+  $("to-guide").setAttribute("aria-pressed", mode === "guide");
+  $("to-free").setAttribute("aria-pressed", mode === "free");
+}
+function explore() { setMode("free"); showText($("free")); choose(word); jump(t); remember("explore"); $("to-free").focus({ preventScroll: true }); }
+$("to-free").onclick = explore;
+$("to-guide").onclick = () => { setMode("guide"); goTo(step, false); };
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  const right = e.key === "ArrowRight", left = e.key === "ArrowLeft";
+  if (right || left) {
+    e.preventDefault();
+    if (mode === "free") walk(right ? 1 : -1);
+    else if (right && step < STEPS.length - 1) next();
+    else if (left && step > 0) back();
+  } else if (e.key === " " && mode === "free" && e.target === document.body && t < LAST) { e.preventDefault(); play(); }
+});
+
+const wanted = location.hash.match(/^#step-(\d+)$/);
+if (location.hash === "#explore") explore();
+else goTo(wanted ? Math.max(1, Math.min(STEPS.length, +wanted[1])) - 1 : 0, false, false);
+}
+</script>
+</body>
+</html>
