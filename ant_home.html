@@ -319,13 +319,13 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5
       <p>Bernd Rümmler proved it for LLRR, the mirror image of this ant. Serge Troubetzkoy extended the proof to other rules, and Jim Propp reworked it for the article <a href="https://arxiv.org/abs/math/9501233">“Further travels with my ant”</a> by David Gale, Jim Propp, Scott Sutherland and Serge Troubetzkoy (<i>Mathematical Intelligencer</i> 17, no. 3, 1995). It holds for every rule whose runs of equal turns all have even length, with the rule written in a circle. The tracks and the doors are Rümmler’s picture too. There the doors are called diagonals. The first half of this guide retells that proof. For RRLL, and every other rule made of pairs RR and LL, the return has also been <a href="https://github.com/josh150/matched-ants">checked in Lean</a>.</p>
     </div></li>
     <li><p class="label">RRRLL<br>Checked in Lean</p><div>
-      <h3>Every cut ends</h3>
-      <p>Whenever RRRLL is cut off from home, it is joined again after finitely many moves. The proof has been checked in full by Lean, a program that verifies every step of a proof.
-      In a run of 20 million moves the ant was cut off 223,927 times and joined again each time.</p>
-    </div></li>
-    <li><p class="label">RRRLL<br>Written proof with a computer search</p><div>
       <h3>RRRLL comes home again and again, forever</h3>
-      <p>In the long run, at least 1 in 825 of its moves start from home. The proof is written out and rests on a large computer search. It has not been checked in Lean. The true share seems to be much higher: in a run of a billion moves it was about 1 in 18.</p>
+      <p>The proof has been checked in full by Lean, a program that verifies every step of a proof. It also shows that in the long run at least 2 in 9,165 of the ant’s moves start from home, about 1 in 4,600.</p>
+      <p>An earlier written proof, with a much larger computer search, gives at least 1 in 825. In Lean every case of the search has to be checked one by one, so a shorter search was used, and that gives a smaller share. The true share seems to be much higher than both. In a run of a billion moves it was about 1 in 18.</p>
+    </div></li>
+    <li><p class="label">RRRLL<br>Checked in Lean</p><div>
+      <h3>Every cut ends</h3>
+      <p>Whenever RRRLL is cut off from home, it is joined again after finitely many moves, and Lean has checked a bound on how many. In a run of 20 million moves the ant was cut off 223,927 times and joined again each time.</p>
     </div></li>
     <li><p class="label">RRRLL<br>Checked in Lean</p><div>
       <h3>Right turns cut, left turns join</h3>
@@ -340,7 +340,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5
       <p>We don’t know whether the share of time that RRRLL spends at each corner of the board settles down in the long run, or to what.</p>
     </div></li>
   </ol>
-  <p class="review">The idea and the approach for RRRLL are Josh Miller’s: taking the 1995 picture of tracks and doors over to this ant, giving the doors a second color, following the tracks as they shift each time a door opens, and bounding each trip home with a running score. AI worked out the proofs under Josh’s direction, and wrote the computer searches and the Lean. Each result has been reviewed by AI. No person has reviewed them independently. The RRRLL proofs will be linked here when their repository is public.</p>
+  <p class="review">The idea and the approach for RRRLL are Josh Miller’s: taking the 1995 picture of tracks and doors over to this ant, giving the doors a second color, following the tracks as they shift each time a door opens, and bounding each trip home with a running score. AI worked out the proofs under Josh’s direction, and wrote the computer searches and the Lean. Each result has been reviewed by AI, but the Lean proof that RRRLL comes home is from 2 January 2027 and has not been reviewed yet. No person has reviewed any of them independently. The RRRLL proofs will be linked here when their repository is public.</p>
 
   <details>
     <summary>The RRLL argument in full</summary>
